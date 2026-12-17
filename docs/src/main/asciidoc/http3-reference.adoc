@@ -71,6 +71,13 @@ When enabled and the native QUIC library is on the classpath, HTTP/3 is added to
 |Whether to add the `Alt-Svc` response header to HTTP/1.1 and HTTP/2 responses on the HTTPS server, advertising HTTP/3 availability.
 The header value follows the format `h3=":PORT"; ma=MAX_AGE`.
 
+|`quarkus.http3.alt-svc-port`
+|int
+|Local HTTPS port
+|Public UDP port to advertise for HTTP/3 (1 to 65535).
+For example, if a service maps UDP port 443 to local port 8443, set `quarkus.http3.alt-svc-port=443`.
+This setting does not change the listening port.
+
 |`quarkus.http3.alt-svc-max-age`
 |Duration
 |`24H`
@@ -230,7 +237,7 @@ When HTTP/3 is enabled, the server automatically adds an `Alt-Svc` header to HTT
 Alt-Svc: h3=":8443"; ma=86400
 ----
 
-This tells clients that HTTP/3 is available on the same port.
+By default, the server advertises its local HTTPS port.
 Browsers and HTTP clients that support HTTP/3 will upgrade to QUIC for subsequent requests.
 
 To disable the `Alt-Svc` header:

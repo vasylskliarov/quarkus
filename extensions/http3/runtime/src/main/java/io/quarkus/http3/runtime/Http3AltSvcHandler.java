@@ -1,6 +1,7 @@
 package io.quarkus.http3.runtime;
 
 import java.time.Duration;
+import java.util.Optional;
 
 import org.jboss.logging.Logger;
 
@@ -18,8 +19,15 @@ public class Http3AltSvcHandler implements Handler<RoutingContext> {
     private static final Logger LOG = Logger.getLogger(Http3AltSvcHandler.class);
 
     private final long maxAgeSeconds;
+    private final Optional<Integer> advertisedPort;
 
     public Http3AltSvcHandler() {
+        this.advertisedPort = Config.get().getOptionalValue("quarkus.http3.alt-svc-port", Integer.class);
+        advertisedPort.ifPresent(port -> {
+            if (port < 1 || port > 65535) {
+                throw new IllegalArgumentException("quarkus.http3.alt-svc-port must be between 1 and 65535");
+            }
+        });
         this.maxAgeSeconds = Config.get()
                 .getOptionalValue("quarkus.http3.alt-svc-max-age", Duration.class).map(Duration::getSeconds).orElse(86400L);
     }
@@ -30,7 +38,7 @@ public class Http3AltSvcHandler implements Handler<RoutingContext> {
             // For HTTP/1, the advertisement is a response header, so the head must not have been written yet.
             // For HTTP/2, writeAltSvc defers the ALTSVC frame until the head is written, so no guard is needed.
             if (rc.request().version() == HttpVersion.HTTP_2 || !rc.response().headWritten()) {
-                int port = rc.request().localAddress().port();
+                int port = advertisedPort.orElseGet(() -> rc.request().localAddress().port());
                 String advertisement = "h3=\":" + port + "\"; ma=" + maxAgeSeconds;
                 try {
                     rc.response().writeAltSvc(advertisement)

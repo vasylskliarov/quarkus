@@ -1,6 +1,7 @@
 package io.quarkus.http3.deployment;
 
 import java.time.Duration;
+import java.util.OptionalInt;
 
 import io.quarkus.runtime.annotations.ConfigPhase;
 import io.quarkus.runtime.annotations.ConfigRoot;
@@ -25,13 +26,20 @@ public interface Http3BuildTimeConfig {
      * on the HTTPS server, advertising HTTP/3 availability.
      * <p>
      * The header value follows the format {@code h3=":PORT"; ma=MAX_AGE}, where PORT
-     * is the HTTPS port the server is listening on and MAX_AGE is controlled by
+     * defaults to the local HTTPS port unless {@link #altSvcPort()} is set. MAX_AGE is controlled by
      * {@link #altSvcMaxAge()}.
      * <p>
      * Only effective when HTTP/3 is enabled.
      */
     @WithDefault("true")
     boolean altSvc();
+
+    /**
+     * The public UDP port to advertise for HTTP/3, between 1 and 65535.
+     * If unset, the local HTTPS port is advertised.
+     * Only effective when {@link #altSvc()} is {@code true}.
+     */
+    OptionalInt altSvcPort();
 
     /**
      * The {@code max-age} value (in seconds) included in the {@code Alt-Svc} header.
